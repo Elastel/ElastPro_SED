@@ -56,12 +56,26 @@ body {
 .navbar-logo {
   max-width: 100%;
   height: auto;
-  max-height: 3rem;
+  max-height: 6rem;
   display: block;
   margin: 0 auto;
 }
 .navbar-logo.navbar-logo-tall {
-  max-height: 3.5rem;
+  max-height: 6.5rem;
+}
+
+/* Login page logo — larger than sidebar, shrinks on short screens */
+.login-logo {
+  max-width: 100%;
+  height: auto;
+  max-height: 14rem;
+  display: block;
+  margin: 0 auto -3rem;
+}
+@media (max-height: 700px) {
+  .login-logo {
+    max-height: 10rem;
+  }
 }
 
 /* About page logo — responsive, never overflows card body */
@@ -78,22 +92,22 @@ body {
   padding: 0 0.25rem;
 }
 .sidebar.toggled .navbar-logo {
-  max-height: 2rem;
+  max-height: 4rem;
 }
 .sidebar.toggled .navbar-logo.navbar-logo-tall {
-  max-height: 2.5rem;
+  max-height: 4.5rem;
 }
 
 /* On very narrow screens */
 @media (max-width: 576px) {
   .sidebar-logo-wrap {
-    height: 3rem;
+    height: 3.5rem;
   }
   .navbar-logo {
-    max-height: 2rem;
+    max-height: 5rem;
   }
   .navbar-logo.navbar-logo-tall {
-    max-height: 2.5rem;
+    max-height: 5.5rem;
   }
 }
 

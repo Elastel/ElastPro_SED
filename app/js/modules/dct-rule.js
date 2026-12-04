@@ -345,6 +345,79 @@ export function get_data_type_value(table_name) {
 
 globalThis.get_data_type_value = get_data_type_value;
 
+function syncBulkEnableState(table) {
+    var master = table.querySelector('input[data-bulk-enable]');
+    if (!master) return;
+    var boxes = table.querySelectorAll('input[name="enabled"]');
+    var all = boxes.length > 0;
+    var any = false;
+    for (var i = 0; i < boxes.length; i++) {
+        if (boxes[i].checked) any = true;
+        else all = false;
+    }
+    master.checked = all;
+    master.indeterminate = any && !all;
+}
+
+function setAllEnabled(table, checked, table_name) {
+    var boxes = table.querySelectorAll('input[name="enabled"]');
+    for (var i = 0; i < boxes.length; i++) {
+        boxes[i].checked = checked;
+    }
+    syncBulkEnableState(table);
+    updateData(table_name);
+}
+
+function findEnableHeaderCell(table) {
+    // The Enable column is not emitted with a data-field attribute on all
+    // pages, so locate it by the column index of a real row checkbox.
+    var rows = table.rows;
+    for (var r = 2; r < rows.length; r++) {
+        var box = rows[r].querySelector('input[name="enabled"]');
+        if (!box) continue;
+        var cell = box.parentNode;
+        while (cell && cell.tagName !== 'TD') cell = cell.parentNode;
+        if (cell && rows[0] && rows[0].cells[cell.cellIndex]) {
+            return rows[0].cells[cell.cellIndex];
+        }
+    }
+    // Fallback: match the header text when the table has no data rows yet.
+    var heads = rows[0] ? rows[0].cells : [];
+    for (var i = 0; i < heads.length; i++) {
+        if (heads[i].textContent.trim().toLowerCase() === 'enable') {
+            return heads[i];
+        }
+    }
+    return null;
+}
+
+function addBulkEnableControls(table_name, table) {
+    if (!table) return;
+    var th = findEnableHeaderCell(table);
+    if (!th || th.querySelector('[data-bulk-enable]')) return;
+
+    th.style.textAlign = 'center';
+
+    var master = document.createElement('input');
+    master.type = 'checkbox';
+    master.setAttribute('data-bulk-enable', '1');
+    master.title = 'Select all / Deselect all';
+    master.addEventListener('change', function () {
+        setAllEnabled(table, master.checked, table_name);
+    });
+
+    th.appendChild(document.createElement('br'));
+    th.appendChild(master);
+
+    var boxes = table.querySelectorAll('input[name="enabled"]');
+    for (var i = 0; i < boxes.length; i++) {
+        boxes[i].addEventListener('change', function () {
+            syncBulkEnableState(table);
+        });
+    }
+    syncBulkEnableState(table);
+}
+
 export function addSectionTable(table_name, jsonData, option_list) {
     var mode = 0;
     var data_type_value = [];
@@ -378,6 +451,7 @@ export function addSectionTable(table_name, jsonData, option_list) {
         return;
     }
     
+    var htmlParts = [];
     for (var i = 0; i < len; i++) {
         var contents = '';
         contents += '<tr  class="tr cbi-section-table-descr">\n';
@@ -455,7 +529,10 @@ export function addSectionTable(table_name, jsonData, option_list) {
         contents += '   <td><a href="javascript:void(0);" onclick="editData(this, \''+table_name+'\');" >Edit</a></td>\n' +
             '       <td><a href="javascript:void(0);" onclick="delData(this, \''+table_name+'\');" >Del</a></td>\n' +
             '   </tr>';
-        table.innerHTML += contents;
+        htmlParts.push(contents);
+    }
+    if (htmlParts.length > 0) {
+        table.insertAdjacentHTML('beforeend', htmlParts.join(''));
     }
 
     const curValue = document.querySelector('[data-i18n="cur_value"]').value;
@@ -466,6 +543,8 @@ export function addSectionTable(table_name, jsonData, option_list) {
     var result = get_table_data(table_name, option_list);
     var json_data = JSON.stringify(result);
     $('#hidTD_'+table_name).val(json_data);
+
+    addBulkEnableControls(table_name, table);
 }
 
 globalThis.addSectionTable = addSectionTable;
@@ -715,52 +794,54 @@ export function get_table_data(table_name, option_list) {
     var tr = $('#table_' + table_name + ' tr');
     var result = [];
     for (var i = 2; i < tr.length; i++) {
-        var tds = $(tr[i]).find("td");
-        if (tds.length > 0) {
-            var tmp = [];
-            var num = 0;
-            tmp += '{';
-            option_list.forEach(function (option) {
-                var val = tds.filter('[name="'+ option +'"]').text();
-                // console.log(val);
+        var row = tr[i];
+        var cells = row.cells || [];
+        if (cells.length === 0) continue;
 
-                if (option == 'enabled' || option == 'sms_reporting' || option == 'interpreter') {
-                    var check = tds.find('input[name="' + option + '"]').is(':checked');
-                    // console.log(check);
-                    tmp += '"' + option + '":"' + ( check ? 1 : 0) + '",';
-                } else if (option == 'data_type') {
-                    tmp += '"' + option + '":"' + data_type_value.indexOf(val) + '",';
-                } else if (option == 'reg_type') {
-                    tmp += '"' + option + '":"' + reg_type_value.indexOf(val) + '",';
-                } else if (option == 'fc') {
-                    tmp += '"' + option + '":"' + fc_value.indexOf(val) + '",';
-                } else if (option == 'word_len') {
-                    tmp += '"' + option + '":"' + data_type_value.indexOf(val) + '",';
-                } else if (option == 'cap_type') {
-                    tmp += '"' + option + '":"' + cap_type_value.indexOf(val) + '",';
-                } else if (option == 'mode') {
-                    tmp += '"' + option + '":"' + mode_value.indexOf(val) + '",';
-                } else if (option == 'count_method') {
-                    tmp += '"' + option + '":"' + count_method_value.indexOf(val) + '",';
-                } else if (option == 'init_status') {
-                    tmp += '"' + option + '":"' + status_value.indexOf(val) + '",';
-                } else if (option == 'cur_status') {
-                    var cur_status = val;
-                    if (cur_status == '0' || cur_status == '1')
-                        cur_status = status_value.indexOf(val);
-                    
-                    tmp += '"' + option + '":"' + cur_status + '",';
-                } else if (option == "belonged_com"  && val.includes('Network')) {
-                    tmp += '"' + option + '":"TCP' + val.slice(-1) + '",'
-                } else  {
-                    tmp += '"' + option + '":"' + val + '",';
-                }
-            })
-
-            tmp = tmp.slice(-1) === "," ? tmp.slice(0, -1) + "}" : tmp + "}";
-            var obj = JSON.parse(tmp);
-            result.push(obj);
+        // Index cells by name once per row instead of filtering the whole
+        // cell list for every column.
+        var byName = Object.create(null);
+        for (var c = 0; c < cells.length; c++) {
+            var nm = cells[c].getAttribute ? cells[c].getAttribute('name') : null;
+            if (nm) byName[nm] = cells[c];
         }
+
+        var obj = {};
+        option_list.forEach(function (option) {
+            var el = byName[option];
+            var val = el ? el.textContent : '';
+
+            if (option == 'enabled' || option == 'sms_reporting' || option == 'interpreter') {
+                var input = row.querySelector ? row.querySelector('input[name="' + option + '"]') : null;
+                obj[option] = (input && input.checked) ? 1 : 0;
+            } else if (option == 'data_type') {
+                obj[option] = data_type_value.indexOf(val);
+            } else if (option == 'reg_type') {
+                obj[option] = reg_type_value.indexOf(val);
+            } else if (option == 'fc') {
+                obj[option] = fc_value.indexOf(val);
+            } else if (option == 'word_len') {
+                obj[option] = data_type_value.indexOf(val);
+            } else if (option == 'cap_type') {
+                obj[option] = cap_type_value.indexOf(val);
+            } else if (option == 'mode') {
+                obj[option] = mode_value.indexOf(val);
+            } else if (option == 'count_method') {
+                obj[option] = count_method_value.indexOf(val);
+            } else if (option == 'init_status') {
+                obj[option] = status_value.indexOf(val);
+            } else if (option == 'cur_status') {
+                var cur_status = val;
+                if (cur_status == '0' || cur_status == '1')
+                    cur_status = status_value.indexOf(val);
+                obj[option] = cur_status;
+            } else if (option == "belonged_com" && val.includes('Network')) {
+                obj[option] = 'TCP' + val.slice(-1);
+            } else {
+                obj[option] = val;
+            }
+        });
+        result.push(obj);
     }
 
     return result;
@@ -1151,6 +1232,7 @@ globalThis.saveDataIO = saveDataIO;
 
 /*Realtime Data*/
 export function getRealtimeData() {
+    if (document.hidden) return true;
     $.get('ajax/dct/get_dctcfg.php?type=datadisplay', function(data) {
         if (!data.includes('"data"')) {
             return;
@@ -1169,6 +1251,12 @@ export function getRealtimeData() {
             } else {
                 return [key, 0, value];
             }
+        });
+
+        // O(1) lookup instead of scanning the whole realtime list for every tag.
+        const valueMap = new Map();
+        jsonResult.forEach(function(item) {
+            valueMap.set(item[0] + '|' + item[1], item[2]);
         });
 
         const trList = document.querySelectorAll('table tr');
@@ -1195,17 +1283,13 @@ export function getRealtimeData() {
                     var serverCenter = tr.querySelector('td[name="server_center"]').textContent;
                     var flag = getReportingCenterFlag(serverCenter);
                     factorList.forEach((key) => {
-                        // console.log(flag);
-                        var jsonValue = '';
-                        var matchNmae = deviceName + '.' + key;
-                        jsonResult.forEach(item => {
-                            const [name, index, value] = item;
-                            if ((name == key || name == matchNmae) && (flag == parseInt(index) || index == 0)) {
-                                jsonValue = value;
-                                return;
-                            }
-                        });
-                        cur_value += jsonValue + ';'; 
+                        var matchName = deviceName + '.' + key;
+                        var jsonValue = valueMap.get(key + '|' + flag);
+                        if (jsonValue === undefined) jsonValue = valueMap.get(key + '|0');
+                        if (jsonValue === undefined) jsonValue = valueMap.get(matchName + '|' + flag);
+                        if (jsonValue === undefined) jsonValue = valueMap.get(matchName + '|0');
+                        if (jsonValue === undefined) jsonValue = '';
+                        cur_value += jsonValue + ';';
                     })
 
                     if (cur_value.slice(-1) === ';') {
@@ -1225,10 +1309,16 @@ export function getRealtimeData() {
 
 globalThis.getRealtimeData = getRealtimeData;
 
+let realtimeTimer = null;
+
 export function loadRealtimeData() {
+    if (realtimeTimer !== null) {
+        clearInterval(realtimeTimer);
+        realtimeTimer = null;
+    }
     if (getRealtimeData()) {
-        setInterval(getRealtimeData, 1000);
-    }  
+        realtimeTimer = setInterval(getRealtimeData, 1000);
+    }
 }
 
 globalThis.loadRealtimeData = loadRealtimeData;

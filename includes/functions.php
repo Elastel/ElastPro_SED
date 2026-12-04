@@ -768,112 +768,24 @@ function get_public_ip()
 
 function getFavicon($target, $hostname)
 {
-    if ($target == null || $target === '') {
-        $target = getTarget();
-    }
-    if ($hostname == null || $hostname === '') {
-        $hostname = getHostname();
-    }
-
-    $name='';
-    if ($target != null && file_exists('/var/www/html/app/icons/'.$hostname.'_favicon.png')) {
-        $name = "app/icons/" . $hostname . "_favicon.png";
-    } else if ($target != null && strpos($target, "EC211") == false) {
-        return;
-    } else {
-        $name = "app/icons/favicon.png";
-    }
-
-    return $name;
+    return 'app/img/sed324.png';
 }
 
 function setLoginLogo($target, $hostname)
 {
-    if ($target == null || $target === '') {
-        $target = getTarget();
-    }
-    if ($hostname == null || $hostname === '') {
-        $hostname = getHostname();
-    }
-
-    $name='';
-    if ($target != null && (strpos($target, "IQEG") !== false || strpos($target, "IQEC") !== false)) {
-        $name = "Iqflow.png";
-        echo '<img src="app/img/'.$name.'" class="navbar-logo" alt="logo" class="img-fluid" style="width: 20rem;">';
-    } else if ($target != null && file_exists('/var/www/html/app/img/'.$hostname.'.php')) {
-        $name = $hostname . ".png";
-        echo '<img src="app/img/'.$name.'" class="navbar-logo" alt="logo" style="max-width: 100%; max-height: 8rem; width: auto; height: auto; display: block; margin: 0 auto;">';
-    } else if ($target != null && file_exists('/var/www/html/app/img/'.$target.'.php')) {
-        $name = $target . ".png";
-        echo '<img src="app/img/'.$name.'" class="navbar-logo" alt="logo" class="img-fluid" style="width: 20rem;">';
-    } else if ($target != null && (strpos($target, "EMT") !== false)) {
-        $name = "emt.png";
-        echo '<img src="app/img/'.$name.'" class="navbar-logo" alt="logo" class="img-fluid" style="width: 20rem;">';
-    } else if (strpos($target, "&OEM") !== false) {
-        return;
-    } else {
-        $name = "elastel.png";
-        echo '<img src="app/img/'.$name.'" class="navbar-logo" class="img-fluid" style="max-width: 100px;">';
-    }
+    echo '<img src="app/img/sed324.png" class="login-logo" alt="logo">';
 }
 
 function setLoginGuide($target, $hostname)
 {
-    if ($target == null || $target === '') {
-        $target = getTarget();
-    }
-    if ($hostname == null || $hostname === '') {
-        $hostname = getHostname();
-    }
-
-    $url='';
-    if ($target != null && (strpos($target, "IQEG") !== false || strpos($target, "IQEC") !== false)) {
-        $url = "https://docs.iqflow.io/";
-    } else if ($hostname != null && $hostname !== '' && file_exists('/var/www/html/app/img/'.$hostname.'.php')) {
-        // branded device: no user guide link
-        return;
-    } else if (($target != null && (strpos($target, "EMT") !== false)) || strpos($target, "&OEM") !== false || strpos($target, "4logit") !== false ) {
-        return;
-    } else {
-        $url = "https://docs.elastel.com/";
-    }
-
-    echo '<a href="'.$url.'" class="mt-2 d-block text-decoration-none" target="_blank">
+    echo '<a href="https://www.spotlessengineering.com" class="mt-2 d-block text-decoration-none" target="_blank">
            <i class="fas fa-book me-1"></i> '. _("User Guide") . '
          </a>';
 }
 
 function setSidbarLogo($target, $hostname)
 {
-    if ($target == null || $target === '') {
-        $target = getTarget();
-    }
-    if ($hostname == null || $hostname === '') {
-        $hostname = getHostname();
-    }
-
-    $name='';
-    if ($target != null && (strpos($target, "IQEG") !== false || strpos($target, "IQEC") !== false)) {
-        $name = "Iqflow.php";
-        echo '<img src="app/img/'. $name .'" class="navbar-logo navbar-logo-tall">';
-        return;
-    } else if ($target != null && file_exists('/var/www/html/app/img/'.$hostname.'.php')) {
-        $name = $hostname . ".php";
-        echo '<img src="app/img/'. $name .'" class="navbar-logo navbar-logo-tall">';
-        return;
-    } else if ($target != null && file_exists('/var/www/html/app/img/'.$target.'.php')) {
-        $name = $target . ".php";
-        echo '<img src="app/img/'. $name .'" class="navbar-logo navbar-logo-tall">';
-        return;
-    } else if (strpos($target, "&OEM") !== false) {
-        return;
-    } else if ($target != null && (strpos($target, "EMT") !== false)) {
-        $name = "emt.png";
-    } else {
-        $name = "elastel.php";
-    }
-
-    echo '<img src="app/img/'. $name .'" class="navbar-logo">';
+    echo '<img src="app/img/sed324.png" class="navbar-logo navbar-logo-tall" alt="logo">';
 }
 
 function getSn()
